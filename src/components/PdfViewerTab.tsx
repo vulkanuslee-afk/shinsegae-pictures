@@ -22,6 +22,8 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 interface PdfViewerTabProps {
   documents: PdfDocumentItem[];
+  initialDocId?: string | null;
+  onConsumedInitialDoc?: () => void;
 }
 
 type ViewMode = 'slide' | 'scroll';
@@ -119,8 +121,16 @@ const PdfCanvasPage: React.FC<PdfCanvasPageProps> = ({
   );
 };
 
-export const PdfViewerTab: React.FC<PdfViewerTabProps> = ({ documents }) => {
-  const [selectedDocId, setSelectedDocId] = useState<string>(documents[0]?.id ?? '');
+export const PdfViewerTab: React.FC<PdfViewerTabProps> = ({
+  documents,
+  initialDocId,
+  onConsumedInitialDoc,
+}) => {
+  const [selectedDocId, setSelectedDocId] = useState<string>(
+    initialDocId && documents.some((d) => d.id === initialDocId)
+      ? initialDocId
+      : documents[0]?.id ?? ''
+  );
   const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -134,6 +144,15 @@ export const PdfViewerTab: React.FC<PdfViewerTabProps> = ({ documents }) => {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const fsRootRef = useRef<HTMLDivElement | null>(null);
   const touchStartX = useRef<number | null>(null);
+
+  // Apply requested initialDocId when jumping directly to Proposal or Contract
+  useEffect(() => {
+    if (initialDocId && documents.some((d) => d.id === initialDocId)) {
+      setSelectedDocId(initialDocId);
+      setCurrentPage(1);
+      onConsumedInitialDoc?.();
+    }
+  }, [initialDocId, documents, onConsumedInitialDoc]);
 
   // Sync selectedDocId if documents array changes
   useEffect(() => {

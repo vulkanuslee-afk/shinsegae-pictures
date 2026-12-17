@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Home,
   FileText,
-  Film,
   PlusCircle,
   Lock,
   Unlock,
@@ -12,7 +11,7 @@ import {
   Loader2,
   Award,
 } from 'lucide-react';
-import type { DetailTab, MainRoute, Project, SampleVideoItem } from './types/project';
+import type { DetailTab, MainRoute, Project } from './types/project';
 import { FILMOGRAPHY_ITEMS } from './data/filmography';
 import {
   deleteProject,
@@ -31,6 +30,7 @@ export default function App() {
   const [route, setRoute] = useState<MainRoute>('home');
   const [activeProjectId, setActiveProjectId] = useState<string>('rejoice-care-master');
   const [detailTab, setDetailTab] = useState<DetailTab>('summary');
+  const [pendingDocId, setPendingDocId] = useState<string | null>(null);
   const [pendingFilmId, setPendingFilmId] = useState<string | null>(null);
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [presentationMode, setPresentationMode] = useState<boolean>(false);
@@ -50,7 +50,6 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  // Initial load from hybrid storage (Seeded + IndexedDB)
   useEffect(() => {
     let mounted = true;
     loadAllProjects().then((loaded) => {
@@ -73,7 +72,6 @@ export default function App() {
     ? projects.find((p) => p.id === editingProjectId) ?? null
     : null;
 
-  // Toggle presentation mode
   const enterPresentationMode = () => {
     setPresentationMode(true);
     if (route === 'editor') {
@@ -88,7 +86,6 @@ export default function App() {
     showToast('관리자 모드로 전환되었습니다.');
   }, [showToast]);
 
-  // 2-second Long Press on Logo to unlock Presentation Mode
   const cancelLongPress = () => {
     if (longPressTimerRef.current) {
       window.clearTimeout(longPressTimerRef.current);
@@ -118,10 +115,21 @@ export default function App() {
     }, duration);
   };
 
-  const handleOpenProject = (projectId: string, tab: DetailTab = 'summary') => {
+  const handleOpenProject = (
+    projectId: string,
+    tab: DetailTab = 'summary',
+    docId?: string
+  ) => {
     setActiveProjectId(projectId);
     setDetailTab(tab);
+    setPendingDocId(docId ?? null);
     setRoute('detail');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleChangeDetailTab = (tab: DetailTab, docId?: string) => {
+    setDetailTab(tab);
+    setPendingDocId(docId ?? null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -178,27 +186,10 @@ export default function App() {
     const reloaded = await loadAllProjects();
     setProjects(reloaded);
     setActiveProjectId(restored.id);
-    showToast('즐거운간호재가요양센터 기본 기획안이 복원되었습니다.');
+    showToast('즐거운재가간호요양센터 기본 제안서가 복원되었습니다.');
   };
 
-  const handleUpdateVideoMeta = async (
-    videoId: string,
-    patch: Partial<SampleVideoItem>
-  ) => {
-    if (!activeProject) return;
-    const updated: Project = {
-      ...activeProject,
-      sampleVideos: activeProject.sampleVideos.map((v) =>
-        v.id === videoId ? { ...v, ...patch } : v
-      ),
-      updatedAt: new Date().toISOString(),
-    };
-    await saveProject(updated);
-    setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
-    showToast('샘플 영상 기획 문구가 저장되었습니다.');
-  };
-
-  const jumpToGlobalTab = (target: 'home' | 'filmography' | 'pdf' | 'video' | 'new') => {
+  const jumpToGlobalTab = (target: 'home' | 'filmography' | 'pdf' | 'new') => {
     if (target === 'home') {
       setRoute('home');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -216,7 +207,8 @@ export default function App() {
       setRoute('home');
       return;
     }
-    setDetailTab(target);
+    setDetailTab('pdf');
+    setPendingDocId(null);
     setRoute('detail');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -235,7 +227,7 @@ export default function App() {
       title={
         presentationMode
           ? '2초간 길게 누르면 발표 모드가 해제됩니다'
-          : '기획안 홈으로 이동'
+          : '홈으로 이동'
       }
       className="relative flex cursor-pointer select-none items-center gap-2.5"
     >
@@ -276,7 +268,7 @@ export default function App() {
         >
           {presentationMode && longPressProgress > 0
             ? `잠금 해제 중... ${longPressProgress}%`
-            : `기획안 ${projects.length}건 · 필모그래피 ${FILMOGRAPHY_ITEMS.length}편`}
+            : `제안서 · 필모그래피 ${FILMOGRAPHY_ITEMS.length}편`}
         </div>
       </div>
     </div>
@@ -287,12 +279,10 @@ export default function App() {
       {/* Desktop Left Sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col justify-between border-r border-slate-800/80 bg-[#0F172A] text-white lg:flex">
         <div className="flex flex-col overflow-y-auto p-5">
-          {/* Sidebar Brand Logo (2s Long Press Unlock) */}
           <div className="pb-5 border-b border-white/10">
             <BrandLogoBlock />
           </div>
 
-          {/* Primary Navigation */}
           <nav className="mt-5 space-y-1.5">
             <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">
               PRESENTATION MENU
@@ -307,7 +297,27 @@ export default function App() {
               }`}
             >
               <Home className="h-4 w-4" />
-              기획안 홈
+              홈 대시보드
+            </button>
+
+            <button
+              type="button"
+              onClick={() => jumpToGlobalTab('pdf')}
+              className={`flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                route === 'detail' && detailTab === 'pdf'
+                  ? 'bg-[#C8A97E] text-[#0F172A] shadow-sm'
+                  : 'text-slate-300 hover:bg-white/5 hover:text-white'
+              }`}
+            >
+              <span className="flex items-center gap-3">
+                <FileText className="h-4 w-4" />
+                제안서 · 계약서 PDF
+              </span>
+              {activeProject && (
+                <span className="rounded-full bg-black/20 px-2 py-0.5 text-[11px]">
+                  {activeProject.pdfDocuments.length}
+                </span>
+              )}
             </button>
 
             <button
@@ -326,46 +336,6 @@ export default function App() {
               <span className="rounded-full bg-black/20 px-2 py-0.5 text-[11px]">
                 {FILMOGRAPHY_ITEMS.length}
               </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => jumpToGlobalTab('pdf')}
-              className={`flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition ${
-                route === 'detail' && detailTab === 'pdf'
-                  ? 'bg-[#C8A97E] text-[#0F172A] shadow-sm'
-                  : 'text-slate-300 hover:bg-white/5 hover:text-white'
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <FileText className="h-4 w-4" />
-                제안서 PDF
-              </span>
-              {activeProject && (
-                <span className="rounded-full bg-black/20 px-2 py-0.5 text-[11px]">
-                  {activeProject.pdfDocuments.length}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => jumpToGlobalTab('video')}
-              className={`flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition ${
-                route === 'detail' && detailTab === 'video'
-                  ? 'bg-[#C8A97E] text-[#0F172A] shadow-sm'
-                  : 'text-slate-300 hover:bg-white/5 hover:text-white'
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <Film className="h-4 w-4" />
-                샘플 영상
-              </span>
-              {activeProject && (
-                <span className="rounded-full bg-black/20 px-2 py-0.5 text-[11px]">
-                  {activeProject.sampleVideos.length}
-                </span>
-              )}
             </button>
 
             {!presentationMode && (
@@ -387,7 +357,7 @@ export default function App() {
           {/* Registered Proposals Quick Switcher */}
           <div className="mt-7 space-y-2">
             <div className="flex items-center justify-between px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-              <span>CLIENTS ({projects.length})</span>
+              <span>PROPOSAL ({projects.length})</span>
               <FolderKanban className="h-3.5 w-3.5 text-[#C8A97E]" />
             </div>
             <div className="space-y-1.5">
@@ -406,7 +376,7 @@ export default function App() {
                   >
                     <div className="truncate text-xs font-bold">{p.clientName}</div>
                     <div className="mt-0.5 truncate text-[11px] text-slate-400">
-                      {p.projectTitle}
+                      {p.status} · {p.proposalDate}
                     </div>
                   </button>
                 );
@@ -455,10 +425,8 @@ export default function App() {
 
       {/* Main Content Wrapper */}
       <div className="flex min-h-screen flex-col lg:pl-72">
-        {/* Top Header Bar (Mobile + Desktop Utility) */}
         <header className="sticky top-0 z-20 safe-top border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-            {/* Mobile Brand Logo */}
             <div className="lg:hidden">
               <BrandLogoBlock compact />
             </div>
@@ -468,18 +436,17 @@ export default function App() {
               <span>/</span>
               <span>
                 {route === 'home'
-                  ? '기획안 포트폴리오 대시보드'
+                  ? '제안서 · 필모그래피 대시보드'
                   : route === 'filmography'
-                    ? `필모그래피 쇼케이스 (${FILMOGRAPHY_ITEMS.length}편)`
+                    ? `대표 필모그래피 (${FILMOGRAPHY_ITEMS.length}편)`
                     : route === 'editor'
                       ? editingProject
                         ? `${editingProject.clientName} 수정`
                         : '새 기획안 등록'
-                      : `${activeProject?.clientName ?? ''} 프레젠테이션`}
+                      : `${activeProject?.clientName ?? ''} (${activeProject?.status ?? ''})`}
               </span>
             </div>
 
-            {/* Right: Presentation Mode Switch / Subtle Lock Icon */}
             <div className="flex items-center gap-2">
               {!presentationMode ? (
                 <button
@@ -508,7 +475,6 @@ export default function App() {
           </div>
         </header>
 
-        {/* Page Container */}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 sm:px-6 sm:pt-6">
           {loading ? (
             <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-slate-500">
@@ -545,11 +511,12 @@ export default function App() {
             <ProjectDetail
               project={activeProject}
               activeTab={detailTab}
+              initialDocId={pendingDocId}
               presentationMode={presentationMode}
-              onChangeTab={setDetailTab}
+              onChangeTab={handleChangeDetailTab}
+              onConsumedInitialDoc={() => setPendingDocId(null)}
               onBackHome={() => setRoute('home')}
               onEditProject={() => handleStartEdit(activeProject.id)}
-              onUpdateVideo={handleUpdateVideoMeta}
             />
           ) : (
             <HomeDashboard
@@ -571,7 +538,7 @@ export default function App() {
       <nav className="fixed inset-x-0 bottom-0 z-30 safe-bottom border-t border-slate-200 bg-white/95 backdrop-blur-md lg:hidden">
         <div
           className={`mx-auto grid max-w-xl ${
-            presentationMode ? 'grid-cols-4' : 'grid-cols-5'
+            presentationMode ? 'grid-cols-3' : 'grid-cols-4'
           }`}
         >
           <button
@@ -584,22 +551,7 @@ export default function App() {
             <Home
               className={`h-5 w-5 ${route === 'home' ? 'text-[#C8A97E]' : 'text-slate-400'}`}
             />
-            <span>기획안 홈</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => jumpToGlobalTab('filmography')}
-            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-semibold transition sm:text-[11px] ${
-              route === 'filmography' ? 'text-[#0F172A]' : 'text-slate-400'
-            }`}
-          >
-            <Award
-              className={`h-5 w-5 ${
-                route === 'filmography' ? 'text-[#C8A97E]' : 'text-slate-400'
-              }`}
-            />
-            <span>필모그래피</span>
+            <span>홈</span>
           </button>
 
           <button
@@ -616,24 +568,22 @@ export default function App() {
                   : 'text-slate-400'
               }`}
             />
-            <span>제안서 PDF</span>
+            <span>제안서·계약서</span>
           </button>
 
           <button
             type="button"
-            onClick={() => jumpToGlobalTab('video')}
+            onClick={() => jumpToGlobalTab('filmography')}
             className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-semibold transition sm:text-[11px] ${
-              route === 'detail' && detailTab === 'video' ? 'text-[#0F172A]' : 'text-slate-400'
+              route === 'filmography' ? 'text-[#0F172A]' : 'text-slate-400'
             }`}
           >
-            <Film
+            <Award
               className={`h-5 w-5 ${
-                route === 'detail' && detailTab === 'video'
-                  ? 'text-[#C8A97E]'
-                  : 'text-slate-400'
+                route === 'filmography' ? 'text-[#C8A97E]' : 'text-slate-400'
               }`}
             />
-            <span>샘플 영상</span>
+            <span>필모그래피</span>
           </button>
 
           {!presentationMode && (

@@ -3,36 +3,35 @@ import {
   ArrowLeft,
   LayoutDashboard,
   FileText,
-  Film,
   Pencil,
   Building2,
 } from 'lucide-react';
-import type { DetailTab, Project, SampleVideoItem } from '../types/project';
+import type { DetailTab, Project } from '../types/project';
 import { useAssetUrl } from '../hooks/useAssetUrl';
 import { SummaryTab } from './SummaryTab';
 import { PdfViewerTab } from './PdfViewerTab';
-import { VideoShowcaseTab } from './VideoShowcaseTab';
 
 interface ProjectDetailProps {
   project: Project;
   activeTab: DetailTab;
+  initialDocId?: string | null;
   presentationMode: boolean;
-  onChangeTab: (tab: DetailTab) => void;
+  onChangeTab: (tab: DetailTab, docId?: string) => void;
+  onConsumedInitialDoc?: () => void;
   onBackHome: () => void;
   onEditProject: () => void;
-  onUpdateVideo: (videoId: string, patch: Partial<SampleVideoItem>) => void;
 }
 
 export const ProjectDetail: React.FC<ProjectDetailProps> = ({
   project,
   activeTab,
+  initialDocId,
   presentationMode,
   onChangeTab,
+  onConsumedInitialDoc,
   onBackHome,
   onEditProject,
-  onUpdateVideo,
 }) => {
-  // Prefer dark-surface logo in navy banner, fallback to primary logo
   const darkLogoUrl = useAssetUrl(project.darkLogoAsset);
   const lightLogoUrl = useAssetUrl(project.logoAsset);
 
@@ -81,6 +80,9 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-[#C8A97E]/20 border border-[#C8A97E]/40 px-2.5 py-0.5 text-[11px] font-semibold text-[#E6D2B5]">
+                  {project.status}
+                </span>
+                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-slate-200">
                   {project.category}
                 </span>
                 <span className="text-[11px] text-slate-400">{project.proposalDate}</span>
@@ -108,7 +110,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
           )}
         </div>
 
-        {/* 3-Tab Switcher */}
+        {/* Clean 2-Tab Switcher (제안 요약 | 제안서·계약서 PDF) */}
         <div className="relative mt-5 flex items-center gap-2 overflow-x-auto no-scrollbar border-t border-white/10 pt-4">
           <button
             type="button"
@@ -120,7 +122,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
             }`}
           >
             <LayoutDashboard className="h-4 w-4" />
-            기획 요약
+            제안 · 계약 요약
           </button>
 
           <button
@@ -133,7 +135,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
             }`}
           >
             <FileText className="h-4 w-4" />
-            제안서 PDF
+            제안서 · 계약서 PDF
             <span
               className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
                 activeTab === 'pdf'
@@ -144,40 +146,18 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
               {project.pdfDocuments.length}
             </span>
           </button>
-
-          <button
-            type="button"
-            onClick={() => onChangeTab('video')}
-            className={`inline-flex shrink-0 items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold transition sm:text-sm ${
-              activeTab === 'video'
-                ? 'bg-[#C8A97E] text-[#0F172A] shadow-sm'
-                : 'bg-white/5 text-slate-200 hover:bg-white/10'
-            }`}
-          >
-            <Film className="h-4 w-4" />
-            샘플 영상 쇼케이스
-            <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                activeTab === 'video'
-                  ? 'bg-[#0F172A]/15 text-[#0F172A]'
-                  : 'bg-white/10 text-[#E6D2B5]'
-              }`}
-            >
-              {project.sampleVideos.length}
-            </span>
-          </button>
         </div>
       </section>
 
       {/* Active Tab Content */}
-      {activeTab === 'summary' && <SummaryTab project={project} onJumpTab={onChangeTab} />}
-      {activeTab === 'pdf' && <PdfViewerTab documents={project.pdfDocuments} />}
-      {activeTab === 'video' && (
-        <VideoShowcaseTab
-          clientName={project.clientName}
-          videos={project.sampleVideos}
-          presentationMode={presentationMode}
-          onUpdateVideo={onUpdateVideo}
+      {activeTab === 'summary' && (
+        <SummaryTab project={project} onJumpTab={onChangeTab} />
+      )}
+      {activeTab === 'pdf' && (
+        <PdfViewerTab
+          documents={project.pdfDocuments}
+          initialDocId={initialDocId}
+          onConsumedInitialDoc={onConsumedInitialDoc}
         />
       )}
     </div>

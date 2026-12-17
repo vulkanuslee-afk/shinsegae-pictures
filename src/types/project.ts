@@ -25,13 +25,9 @@ export interface PdfDocumentItem {
 
 export interface SampleVideoItem {
   id: string;
-  /** 실제 원본 한글 파일명(확장자 제외) 매핑 */
   title: string;
-  /** 프레젠테이션용 헤드라인 */
   headline: string;
-  /** 기획 포인트 목록 */
   planningPoints: string[];
-  /** 제작 방식 태그 */
   productionTags: string[];
   fileSizeLabel: string;
   aspectRatio?: '9:16' | '16:9';
@@ -66,9 +62,47 @@ export interface ProjectSummary {
     detail: string;
   }[];
   complianceNote: string;
+  legalStandardNotice?: string;
   regularPriceSummary: string;
   pilotPriceSummary: string;
   adSpendNotice: string;
+  heroMetrics?: {
+    label: string;
+    value: string;
+    note: string;
+    tone?: 'navy' | 'blue' | 'gold' | 'rose';
+  }[];
+  targetHubs?: {
+    rank: number;
+    region: string;
+    distance: string;
+    reason: string;
+  }[];
+  excludedRegions?: string[];
+  blogRoadmap?: {
+    month: string;
+    stage: string;
+    count: string;
+    cadence: string;
+    focus: string;
+    keywords: string[];
+  }[];
+  adSimulation?: {
+    budget: string;
+    reach: string;
+    inquiries: string;
+    impressions: string;
+    clicks: string;
+    note: string;
+  };
+  costBreakdown?: {
+    agencyFee: string;
+    agencyVatNote: string;
+    monthlyWithVat: string;
+    total3Months: string;
+    adSpend: string;
+    combinedMonthly: string;
+  };
   monthlyDeliverables: {
     category: string;
     regularScope: string;
@@ -91,7 +125,7 @@ export interface Project {
   subtitle: string;
   category: string;
   proposalDate: string;
-  status: '제안 준비' | '파일럿 협의' | '견적·계약 확인' | '진행 중' | '완료';
+  status: '계약 전 검토' | '제안 준비' | '파일럿 협의' | '견적·계약 확인' | '진행 중' | '완료';
   logoAsset?: AssetRef;
   darkLogoAsset?: AssetRef;
   summary: ProjectSummary;
@@ -103,4 +137,4 @@ export interface Project {
 }
 
 export type MainRoute = 'home' | 'detail' | 'editor' | 'filmography';
-export type DetailTab = 'summary' | 'pdf' | 'video';
+export type DetailTab = 'summary' | 'pdf';

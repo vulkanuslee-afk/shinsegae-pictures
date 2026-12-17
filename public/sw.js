@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shinsegae-pictures-v2';
+const CACHE_NAME = 'shinsegae-pictures-v3';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icons/icon-192.svg'];
 
 self.addEventListener('install', (event) => {

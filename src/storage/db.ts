@@ -21,7 +21,7 @@ interface ShinsegaeDB extends DBSchema {
 
 const DB_NAME = 'shinsegae-pictures-pwa-db';
 const DB_VERSION = 1;
-const SEED_VERSION = '2026-12-17-b80-v2';
+const SEED_VERSION = '2026-12-18-final-v3';
 const SEED_VERSION_KEY = 'shinsegae_seed_version';
 
 let dbPromise: Promise<IDBPDatabase<ShinsegaeDB>> | null = null;
@@ -51,6 +51,7 @@ export async function loadAllProjects(): Promise<Project[]> {
 
     if (stored.length === 0 || savedSeedVersion !== SEED_VERSION) {
       const tx = db.transaction('projects', 'readwrite');
+      await tx.store.clear();
       for (const proj of INITIAL_PROJECTS) {
         await tx.store.put(proj);
       }
